@@ -17,8 +17,18 @@ jobs:
       - name: Patch package name + app name
         run: |
           set -x
-          java -jar apktool.jar d -s -f -o dec cg-arm64.apk 2>&1 | tee decode.log
-          sed -i 's|<string name="CG_AppName">Cherrygram</string>|<string name="CG_AppName">♱ - cre:zhαerɨon.</string>|' dec/res/values/strings.xml
+          java -jar apktool.jar d -f -o dec cg-arm64.apk 2>&1 | tee decode.log
+          python3 - <<'PYEOF'
+import glob
+for f in glob.glob('dec/res/values*/strings.xml'):
+    s = open(f, encoding='utf-8').read()
+    if 'CG_AppName' in s:
+        import re
+        s2 = re.sub(r'<string name="CG_AppName">[^<]*</string>', '<string name="CG_AppName">\u2666\u200a-\u200acre:zh\u03b1er\u0268on.</string>', s)
+        open(f, 'w', encoding='utf-8').write(s2)
+        print('patched', f)
+PYEOF
+          grep -rn CG_AppName dec/res/values/strings.xml
           grep CG_AppName dec/res/values/strings.xml
           grep -q '^renameManifestPackage:' dec/apktool.yml || echo "renameManifestPackage: id.zhaerion.eu.cc" >> dec/apktool.yml
           java -jar apktool.jar b -o mod.apk dec 2>&1 | tee build.log
