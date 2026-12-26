@@ -6,28 +6,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install apktool
-        run: |
-          curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
-          ls -la apktool.jar
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apktool
 
       - name: Download APK + signer
         run: |
           BASE=https://github.com/arsLan4k1390/Cherrygram/releases/download/11.8.0
-          curl -fL --retry 3 -o cg-arm64.apk $BASE/Cherrygram-11.8.0-TG-13.4.6-arm64-v8a.apk
-          curl -fL --retry 3 -o uber.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
-          ls -la
+          curl -sL -o cg-arm64.apk $BASE/Cherrygram-11.8.0-TG-13.4.6-arm64-v8a.apk
+          curl -sL -o uber.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
 
-      - name: Patch CG_AppName
+      - name: Patch package name + app name
         run: |
-          java -jar apktool.jar d -s -f -o dec cg-arm64.apk
+          apktool d -s -f -o dec cg-arm64.apk
           sed -i 's|<string name="CG_AppName">Cherrygram</string>|<string name="CG_AppName">♱ - cre:zhαerɨon.</string>|' dec/res/values/strings.xml
           grep CG_AppName dec/res/values/strings.xml
-          java -jar apktool.jar b -o mod.apk dec
+          grep -q '^renameManifestPackage:' dec/apktool.yml || echo "renameManifestPackage: id.zhaerion.eu.cc" >> dec/apktool.yml
+          tail -3 dec/apktool.yml
+          apktool b -o mod.apk dec
 
       - name: Sign + zipalign
         run: |
           java -jar uber.jar -a mod.apk --allowResign --overwrite
           ls -la *.apk
+          aapt dump badging mod.apk 2>/dev/null | head -2 || true
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
