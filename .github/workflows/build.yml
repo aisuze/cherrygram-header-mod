@@ -1,0 +1,37 @@
+name: Build Cherrygram Header Mod
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install apktool
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apktool
+
+      - name: Download APKs + signer
+        run: |
+          BASE=https://github.com/arsLan4k1390/Cherrygram/releases/download/11.8.0
+          curl -sL -o cg-arm64.apk     $BASE/Cherrygram-11.8.0-TG-13.4.6-arm64-v8a.apk
+          curl -sL -o cg-universal.apk $BASE/Cherrygram-11.8.0-TG-13.4.6-universal.apk
+          curl -sL -o uber.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
+          ls -la
+
+      - name: Patch CG_AppName
+        run: |
+          for f in cg-arm64 cg-universal; do
+            apktool d -s -f -o dec-$f $f.apk
+            sed -i 's|<string name="CG_AppName">Cherrygram</string>|<string name="CG_AppName">♱ - cre:zhαerɨon.</string>|' dec-$f/res/values/strings.xml
+            grep CG_AppName dec-$f/res/values/strings.xml
+            apktool b -o mod-$f.apk dec-$f
+          done
+
+      - name: Sign + zipalign
+        run: |
+          java -jar uber.jar -a mod-cg-arm64.apk mod-cg-universal.apk --allowResign --overwrite
+          ls -la *.apk
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cherrygram-mod
+          path: mod-*.apk
