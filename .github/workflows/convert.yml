@@ -1,0 +1,26 @@
+name: Convert Videos to 480p
+on:
+  workflow_dispatch:
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download sources
+        run: |
+          curl -sL -o video1.mp4 "https://cdn.shuzxie.my.id/f/bot-630f9b7741af9e55.mp4"
+          curl -sL -o video2.mp4 "https://cdn.shuzxie.my.id/f/bot-2de30e7d3108476a.mp4"
+          ls -la *.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=nw=1 video1.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=nw=1 video2.mp4
+
+      - name: Convert to 480p
+        run: |
+          ffmpeg -y -i video1.mp4 -vf "scale=-2:480" -c:v libx264 -preset medium -crf 23 -c:a copy -movflags +faststart video1-480p.mp4
+          ffmpeg -y -i video2.mp4 -vf "scale=-2:480" -c:v libx264 -preset medium -crf 23 -c:a copy -movflags +faststart video2-480p.mp4
+          ls -la *480p.mp4
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: videos-480p
+          path: "*480p.mp4"
