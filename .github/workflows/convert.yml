@@ -4,11 +4,18 @@ on:
 jobs:
   convert:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg aria2
+          ffmpeg -version | head -1
+
       - name: Download sources
         run: |
-          curl -sL -o video1.mp4 "https://cdn.shuzxie.my.id/f/bot-630f9b7741af9e55.mp4"
-          curl -sL -o video2.mp4 "https://cdn.shuzxie.my.id/f/bot-2de30e7d3108476a.mp4"
+          aria2c -x8 -s8 --retry-wait=5 --max-tries=5 -o video1.mp4 "https://cdn.shuzxie.my.id/f/bot-630f9b7741af9e55.mp4"
+          aria2c -x8 -s8 --retry-wait=5 --max-tries=5 -o video2.mp4 "https://cdn.shuzxie.my.id/f/bot-2de30e7d3108476a.mp4"
           ls -la *.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=nw=1 video1.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of default=nw=1 video2.mp4
